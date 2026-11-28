@@ -393,7 +393,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "expr": "sort_by_label_numeric(cpu_core_usage_percent{host=\"$host\"} / scalar(count(cpu_core_usage_percent{host=\"$host\"})), \"core\")",
+                        "expr": "sort_by_label_numeric(cpu_core_usage_percent{host=\"$host\"}, \"core\")",
                         "legendFormat": "core {{core}}",
                         "range": true
                       },
@@ -428,7 +428,7 @@
               "transformations": []
             }
           },
-          "description": "All cores weighted equally: each core is divided by the core count, so the stack height is the system average load. The right axis carries the same value as a single line.",
+          "description": "Each core keeps its own 0-100%, stacked, so full load reaches core_count x 100%. The right axis shows the unweighted system average as a single line.",
           "id": 8,
           "links": [],
           "title": "CPU per core @ $host",
@@ -445,7 +445,7 @@
                     "axisBorderShow": false,
                     "axisCenteredZero": false,
                     "axisColorMode": "text",
-                    "axisLabel": "",
+                    "axisLabel": "%",
                     "axisPlacement": "auto",
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
@@ -476,7 +476,6 @@
                     }
                   },
                   "mappings": [],
-                  "max": 100,
                   "min": 0,
                   "thresholds": {
                     "mode": "absolute",
@@ -518,6 +517,14 @@
                       {
                         "id": "custom.lineInterpolation",
                         "value": "linear"
+                      },
+                      {
+                        "id": "custom.axisSoftMin",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.axisSoftMax",
+                        "value": 100
                       },
                       {
                         "id": "color",
@@ -661,7 +668,7 @@
           }
         }
       },
-      "panel-9": {
+      "panel-4": {
         "kind": "Panel",
         "spec": {
           "data": {
@@ -680,13 +687,34 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "expr": "gpu_frequency_mhz{host=\"$host\"}",
-                        "legendFormat": "GPU",
+                        "expr": "gpu_power_watts{host=\"$host\"}",
+                        "legendFormat": "power",
                         "range": true
                       },
                       "version": "v0"
                     },
                     "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "builder",
+                        "expr": "gpu_frequency_mhz{host=\"$host\"}",
+                        "legendFormat": "frequency",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
                   }
                 }
               ],
@@ -694,10 +722,10 @@
               "transformations": []
             }
           },
-          "description": "GPU graphics clock reported by nvidia-smi, in MHz.",
-          "id": 9,
+          "description": "nvidia-smi power draw of the GPU module (left axis, W) and its graphics clock (right axis, MHz). GB10 exposes no CPU or package power sensor (no RAPL, no hwmon power input), so this is the only power value available.",
+          "id": 4,
           "links": [],
-          "title": "GPU Frequency @ $host",
+          "title": "GPU Power & Frequency @ $host",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -711,7 +739,7 @@
                     "axisBorderShow": false,
                     "axisCenteredZero": false,
                     "axisColorMode": "text",
-                    "axisLabel": "MHz",
+                    "axisLabel": "W",
                     "axisPlacement": "auto",
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
@@ -752,9 +780,56 @@
                       }
                     ]
                   },
-                  "unit": "none"
+                  "unit": "watt"
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "frequency"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "right"
+                      },
+                      {
+                        "id": "custom.fillOpacity",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.axisLabel",
+                        "value": "MHz"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "blue"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "power"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "orange"
+                        }
+                      }
+                    ]
+                  }
+                ]
               },
               "options": {
                 "legend": {
@@ -887,119 +962,6 @@
                     ]
                   },
                   "unit": "celsius"
-                },
-                "overrides": []
-              },
-              "options": {
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              }
-            },
-            "version": "13.2.4"
-          }
-        }
-      },
-      "panel-4": {
-        "kind": "Panel",
-        "spec": {
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "query": {
-                      "datasource": {
-                        "name": "PBFA97CFB590B2093"
-                      },
-                      "group": "prometheus",
-                      "kind": "DataQuery",
-                      "spec": {
-                        "editorMode": "builder",
-                        "expr": "gpu_power_watts{host=\"$host\"}",
-                        "legendFormat": "GPU",
-                        "range": true
-                      },
-                      "version": "v0"
-                    },
-                    "refId": "A"
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "description": "nvidia-smi power draw of the GPU module. GB10 exposes no CPU or package power sensor (no RAPL, no hwmon power input), so this is the only power value available on the machine.",
-          "id": 4,
-          "links": [],
-          "title": "GPU Power @ $host",
-          "vizConfig": {
-            "group": "timeseries",
-            "kind": "VizConfig",
-            "spec": {
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "W",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 30,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "smooth",
-                    "lineWidth": 1,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "auto",
-                    "showValues": false,
-                    "spanNulls": false,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
-                  },
-                  "mappings": [],
-                  "min": 0,
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "green",
-                        "value": 0
-                      }
-                    ]
-                  },
-                  "unit": "watt"
                 },
                 "overrides": []
               },
@@ -1178,7 +1140,7 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-1"
+                "name": "panel-2"
               },
               "height": 8,
               "repeat": {
@@ -1196,7 +1158,7 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-2"
+                "name": "panel-4"
               },
               "height": 8,
               "repeat": {
@@ -1250,24 +1212,6 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-9"
-              },
-              "height": 6,
-              "repeat": {
-                "direction": "h",
-                "mode": "variable",
-                "value": "host"
-              },
-              "width": 24,
-              "x": 0,
-              "y": 34
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "element": {
-                "kind": "ElementReference",
                 "name": "panel-3"
               },
               "height": 8,
@@ -1278,25 +1222,7 @@
               },
               "width": 24,
               "x": 0,
-              "y": 40
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-4"
-              },
-              "height": 6,
-              "repeat": {
-                "direction": "h",
-                "mode": "variable",
-                "value": "host"
-              },
-              "width": 24,
-              "x": 0,
-              "y": 48
+              "y": 34
             }
           },
           {
@@ -1314,7 +1240,25 @@
               },
               "width": 24,
               "x": 0,
-              "y": 54
+              "y": 42
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-1"
+              },
+              "height": 8,
+              "repeat": {
+                "direction": "h",
+                "mode": "variable",
+                "value": "host"
+              },
+              "width": 24,
+              "x": 0,
+              "y": 50
             }
           }
         ]
