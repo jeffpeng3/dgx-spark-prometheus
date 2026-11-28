@@ -1228,12 +1228,8 @@
         "spec": {
           "allowCustomValue": true,
           "current": {
-            "text": [
-              "710df5f7ff8e"
-            ],
-            "value": [
-              "710df5f7ff8e"
-            ]
+            "text": [],
+            "value": []
           },
           "definition": "label_values(host)",
           "hide": "dontHide",
