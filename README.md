@@ -10,8 +10,9 @@ It exposes hardware and system metrics via an HTTP endpoint that Prometheus can 
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `cpu_usage_percent` | Gauge | CPU usage percentage (0-100) |
-| `cpu_temperature_celsius` | Gauge | CPU temperature in °C |
+| `cpu_usage_percent` | Gauge | CPU usage percentage (0-100), averaged over a fixed 5 s window |
+| `cpu_temperature_celsius` | Gauge | Hottest CPU cluster temperature in °C |
+| `thermal_zone_temperature_celsius` | Gauge | Per ACPI zone temperature in °C (labels: `zone`, `type`, `sensor`) |
 | `cpu_frequency_mhz` | Gauge | Average CPU core frequency in MHz |
 | `gpu_utilization_percent` | Gauge | GPU (GB10) utilization percentage |
 | `gpu_temperature_celsius` | Gauge | GPU temperature in °C |
@@ -38,6 +39,23 @@ Only the following interfaces are monitored (when they are up):
 - `enp1s0f0np0`
 - `enP2p1s0f0np0`
 - `wlP9s9`
+
+
+### ACPI thermal zones
+
+On GB10 the seven `acpitz` zones are not named in sysfs, so the exporter maps them by index. The mapping comes from NVIDIA's developer forum ([zone0 is `\_TZ_.TSOC`](https://forums.developer.nvidia.com/t/386805/34), [zone labels](https://forums.developer.nvidia.com/t/348760/68)) and was verified on hardware under load:
+
+| Zone | `sensor` label | Covers |
+|------|----------------|--------|
+| `thermal_zone0` | `soc` | SoC (trip driver, hottest of the seven) |
+| `thermal_zone1` | `cpu0-4` | CPU cluster 0 |
+| `thermal_zone2` | `cpu5-9` | CPU cluster 1 |
+| `thermal_zone3` | `cpu10-14` | CPU cluster 2 |
+| `thermal_zone4` | `cpu15-19` | CPU cluster 3 |
+| `thermal_zone5` | `gpu` | GPU proximity |
+| `thermal_zone6` | `uncore` | Uncore |
+
+The mapping is only applied when the machine exposes exactly seven `acpitz` zones; other layouts get `sensor="unknown"` and `cpu_temperature_celsius` falls back to the first zone labelled `cpu`/`soc`.
 
 
 ## Building and installing
@@ -102,7 +120,7 @@ scrape_configs:
 
 | Metric | Source |
 |--------|--------|
-| CPU usage | `/proc/stat` (delta between scrapes) |
+| CPU usage | `/proc/stat` (sampled every second in the background, 5 s rolling average) |
 | CPU temperature | `/sys/class/thermal/thermal_zone*/` |
 | CPU frequency | `/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq` |
 | GPU metrics | `nvidia-smi --query-gpu=...` |

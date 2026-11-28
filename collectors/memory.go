@@ -50,12 +50,18 @@ func (c *MemoryCollector) Collect(ch chan<- prometheus.Metric) {
 	cachedKB := memInfo["Cached"]
 
 	totalBytes := float64(totalKB) * 1024
-	usedBytes := float64(totalKB-freeKB-buffersKB-cachedKB) * 1024
 
-	// Ensure used is non-negative (fallback: total - free)
-	if usedBytes < 0 {
-		usedBytes = float64(totalKB-freeKB) * 1024
+	// Signed arithmetic: with uint64 an out-of-order meminfo sample would wrap
+	// around instead of going negative.
+	usedKB := int64(totalKB) - int64(freeKB) - int64(buffersKB) - int64(cachedKB)
+	if usedKB < 0 {
+		usedKB = int64(totalKB) - int64(freeKB)
 	}
+	if usedKB < 0 {
+		usedKB = 0
+	}
+
+	usedBytes := float64(usedKB) * 1024
 
 	ch <- prometheus.MustNewConstMetric(c.totalDesc, prometheus.GaugeValue, totalBytes)
 	ch <- prometheus.MustNewConstMetric(c.usedDesc, prometheus.GaugeValue, usedBytes)

@@ -3,12 +3,18 @@ package collectors
 import (
 	"bufio"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
 
 	"github.com/prometheus/client_golang/prometheus"
 )
+
+// wholeDiskPattern matches whole block devices only. Partitions (sda1,
+// nvme0n1p2) are excluded because their counters are already included in the
+// parent device, and summing both double counts I/O.
+var wholeDiskPattern = regexp.MustCompile(`^(sd[a-z]+|vd[a-z]+|hd[a-z]+|xvd[a-z]+|mmcblk\d+|nvme\d+n\d+)$`)
 
 // DiskCollector collects disk I/O counters and root filesystem capacity.
 type DiskCollector struct {
@@ -59,9 +65,6 @@ func (c *DiskCollector) collectDiskIO(ch chan<- prometheus.Metric) {
 	}
 	defer f.Close()
 
-	physicalPrefixes := []string{"sd", "nvme", "vd", "hd", "xvd", "mmcblk"}
-	excludePrefixes := []string{"loop", "ram", "dm-", "sr", "fd"}
-
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
@@ -71,23 +74,24 @@ func (c *DiskCollector) collectDiskIO(ch chan<- prometheus.Metric) {
 
 		device := fields[2]
 
-		// Skip excluded devices
-		if hasAnyPrefix(device, excludePrefixes) {
-			continue
-		}
-
-		// Only include physical devices
-		if !hasAnyPrefix(device, physicalPrefixes) {
+		// Whole disks only: skips loop/ram/dm/sr devices and partitions.
+		if !wholeDiskPattern.MatchString(device) {
 			continue
 		}
 
 		// Field 3: reads completed, Field 7: writes completed
 		// See https://www.kernel.org/doc/Documentation/ABI/testing/procfs-diskstats
-		reads, _ := strconv.ParseFloat(fields[3], 64)
-		writes, _ := strconv.ParseFloat(fields[7], 64)
+		reads, err := strconv.ParseUint(fields[3], 10, 64)
+		if err != nil {
+			continue
+		}
+		writes, err := strconv.ParseUint(fields[7], 10, 64)
+		if err != nil {
+			continue
+		}
 
-		ch <- prometheus.MustNewConstMetric(c.readsDesc, prometheus.CounterValue, reads, device)
-		ch <- prometheus.MustNewConstMetric(c.writesDesc, prometheus.CounterValue, writes, device)
+		ch <- prometheus.MustNewConstMetric(c.readsDesc, prometheus.CounterValue, float64(reads), device)
+		ch <- prometheus.MustNewConstMetric(c.writesDesc, prometheus.CounterValue, float64(writes), device)
 	}
 }
 
@@ -108,14 +112,4 @@ func (c *DiskCollector) collectRootCapacity(ch chan<- prometheus.Metric) {
 	// Used percentage from the user's perspective (total - available) / total
 	usedPercent := float64(total-available) / float64(total) * 100.0
 	ch <- prometheus.MustNewConstMetric(c.usedDesc, prometheus.GaugeValue, usedPercent)
-}
-
-// hasAnyPrefix checks if s starts with any of the given prefixes.
-func hasAnyPrefix(s string, prefixes []string) bool {
-	for _, p := range prefixes {
-		if strings.HasPrefix(s, p) {
-			return true
-		}
-	}
-	return false
 }
