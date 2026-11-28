@@ -1231,7 +1231,7 @@
             "text": [],
             "value": []
           },
-          "definition": "label_values(host)",
+          "definition": "label_values(cpu_usage_percent, host)",
           "hide": "dontHide",
           "includeAll": false,
           "label": "Hosts",
@@ -1243,7 +1243,7 @@
             "kind": "DataQuery",
             "spec": {
               "qryType": 1,
-              "query": "label_values(host)",
+              "query": "label_values(cpu_usage_percent, host)",
               "refId": "PrometheusVariableQueryEditor-VariableQuery"
             },
             "version": "v0"
