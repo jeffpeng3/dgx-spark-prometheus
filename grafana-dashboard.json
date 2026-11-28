@@ -48,16 +48,76 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "exemplar": false,
                         "expr": "memory_used_bytes{host=\"$host\"}",
-                        "instant": true,
-                        "interval": "",
-                        "legendFormat": "{{host}}",
-                        "range": false
+                        "legendFormat": "used",
+                        "range": true
                       },
                       "version": "v0"
                     },
                     "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "builder",
+                        "expr": "memory_cached_bytes{host=\"$host\"}",
+                        "legendFormat": "cached",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "builder",
+                        "expr": "memory_buffers_bytes{host=\"$host\"}",
+                        "legendFormat": "buffers",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "C"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "builder",
+                        "expr": "memory_free_bytes{host=\"$host\"}",
+                        "legendFormat": "free",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "D"
                   }
                 }
               ],
@@ -65,36 +125,61 @@
               "transformations": []
             }
           },
-          "description": "",
+          "description": "Stacked memory breakdown. The four series add up to memory_total_bytes. Cached includes SReclaimable.",
           "id": 1,
           "links": [],
           "title": "Memory @ $host",
           "vizConfig": {
-            "group": "gauge",
+            "group": "timeseries",
             "kind": "VizConfig",
             "spec": {
               "fieldConfig": {
                 "defaults": {
                   "color": {
-                    "mode": "thresholds"
+                    "mode": "palette-classic"
                   },
-                  "decimals": 0,
-                  "max": 128520736768,
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 70,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 0,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "normal"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "mappings": [],
                   "min": 0,
                   "thresholds": {
-                    "mode": "percentage",
+                    "mode": "absolute",
                     "steps": [
                       {
                         "color": "green",
                         "value": 0
-                      },
-                      {
-                        "color": "#EAB839",
-                        "value": 85
-                      },
-                      {
-                        "color": "red",
-                        "value": 95
                       }
                     ]
                   },
@@ -103,32 +188,17 @@
                 "overrides": []
               },
               "options": {
-                "barShape": "flat",
-                "barWidthFactor": 0.5,
-                "effects": {
-                  "barGlow": false,
-                  "centerGlow": false,
-                  "gradient": false
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
                 },
-                "endpointMarker": "point",
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "segmentCount": 1,
-                "segmentSpacing": 0.3,
-                "shape": "gauge",
-                "showThresholdLabels": false,
-                "showThresholdMarkers": true,
-                "sizing": "auto",
-                "sparkline": false,
-                "textMode": "auto"
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
               }
             },
             "version": "13.2.4"
@@ -304,6 +374,254 @@
           }
         }
       },
+      "panel-8": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "builder",
+                        "expr": "cpu_core_usage_percent{host=\"$host\"}",
+                        "legendFormat": "core {{core}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Per core usage, 5 second rolling average.",
+          "id": 8,
+          "links": [],
+          "title": "CPU per core @ $host",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 20,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "mappings": [],
+                  "max": 100,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  "unit": "percent"
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            },
+            "version": "13.2.4"
+          }
+        }
+      },
+      "panel-5": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "builder",
+                        "expr": "cpu_core_frequency_mhz{host=\"$host\"}",
+                        "legendFormat": "core {{core}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "builder",
+                        "expr": "gpu_frequency_mhz{host=\"$host\"}",
+                        "legendFormat": "GPU",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "CPU scaling_cur_freq per core and the GPU graphics clock, in MHz.",
+          "id": 5,
+          "links": [],
+          "title": "Frequency @ $host",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "MHz",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "mappings": [],
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  "unit": "none"
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            },
+            "version": "13.2.4"
+          }
+        }
+      },
       "panel-3": {
         "kind": "Panel",
         "spec": {
@@ -323,11 +641,9 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "exemplar": false,
-                        "expr": "cpu_temperature_celsius{host=\"$host\"}",
-                        "instant": true,
-                        "legendFormat": "CPU",
-                        "range": false
+                        "expr": "thermal_zone_temperature_celsius{host=\"$host\"}",
+                        "legendFormat": "{{sensor}}",
+                        "range": true
                       },
                       "version": "v0"
                     },
@@ -346,11 +662,9 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "exemplar": false,
                         "expr": "gpu_temperature_celsius{host=\"$host\"}",
-                        "instant": true,
-                        "legendFormat": "GPU",
-                        "range": false
+                        "legendFormat": "gpu die (nvidia-smi)",
+                        "range": true
                       },
                       "version": "v0"
                     },
@@ -362,33 +676,61 @@
               "transformations": []
             }
           },
-          "description": "",
+          "description": "All seven GB10 ACPI zones plus the GPU die temperature reported by nvidia-smi.",
           "id": 3,
           "links": [],
           "title": "Temperature @ $host",
           "vizConfig": {
-            "group": "stat",
+            "group": "timeseries",
             "kind": "VizConfig",
             "spec": {
               "fieldConfig": {
                 "defaults": {
                   "color": {
-                    "mode": "continuous-GrYlRd"
+                    "mode": "palette-classic"
                   },
-                  "decimals": 1,
-                  "fieldMinMax": false,
-                  "max": 80,
-                  "min": 20,
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "mappings": [],
+                  "min": 0,
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
                       {
                         "color": "green",
                         "value": 0
-                      },
-                      {
-                        "color": "red",
-                        "value": 80
                       }
                     ]
                   },
@@ -397,25 +739,17 @@
                 "overrides": []
               },
               "options": {
-                "colorMode": "value",
-                "graphMode": "none",
-                "justifyMode": "auto",
-                "orientation": "vertical",
-                "percentChangeColorMode": "standard",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
                 },
-                "showPercentChange": false,
-                "text": {
-                  "titleSize": 20,
-                  "valueSize": 30
-                },
-                "textMode": "value_and_name",
-                "wideLayout": true
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
               }
             },
             "version": "13.2.4"
@@ -444,7 +778,7 @@
                         "exemplar": false,
                         "expr": "gpu_power_watts{host=\"$host\"}",
                         "instant": true,
-                        "legendFormat": "CPU",
+                        "legendFormat": "GPU",
                         "range": false
                       },
                       "version": "v0"
@@ -457,10 +791,10 @@
               "transformations": []
             }
           },
-          "description": "",
+          "description": "nvidia-smi power draw of the GPU module. GB10 exposes no CPU or package power sensor (no RAPL, no hwmon power input), so this is the only power value available on the machine.",
           "id": 4,
           "links": [],
-          "title": "Power Consumption @ $host",
+          "title": "GPU Power @ $host",
           "vizConfig": {
             "group": "stat",
             "kind": "VizConfig",
@@ -518,230 +852,6 @@
           }
         }
       },
-      "panel-5": {
-        "kind": "Panel",
-        "spec": {
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "query": {
-                      "datasource": {
-                        "name": "PBFA97CFB590B2093"
-                      },
-                      "group": "prometheus",
-                      "kind": "DataQuery",
-                      "spec": {
-                        "editorMode": "builder",
-                        "exemplar": false,
-                        "expr": "cpu_frequency_mhz{host=\"$host\"}",
-                        "instant": true,
-                        "legendFormat": "CPU",
-                        "range": false
-                      },
-                      "version": "v0"
-                    },
-                    "refId": "A"
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "query": {
-                      "datasource": {
-                        "name": "PBFA97CFB590B2093"
-                      },
-                      "group": "prometheus",
-                      "kind": "DataQuery",
-                      "spec": {
-                        "editorMode": "builder",
-                        "exemplar": false,
-                        "expr": "gpu_frequency_mhz{host=\"$host\"}",
-                        "instant": true,
-                        "legendFormat": "GPU",
-                        "range": false
-                      },
-                      "version": "v0"
-                    },
-                    "refId": "B"
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "description": "",
-          "id": 5,
-          "links": [],
-          "title": "Frequency @ $host",
-          "vizConfig": {
-            "group": "stat",
-            "kind": "VizConfig",
-            "spec": {
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "continuous-BlPu"
-                  },
-                  "decimals": 3,
-                  "fieldMinMax": false,
-                  "max": 3500,
-                  "min": 2000,
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "green",
-                        "value": 0
-                      },
-                      {
-                        "color": "red",
-                        "value": 80
-                      }
-                    ]
-                  },
-                  "unit": "rotmhz"
-                },
-                "overrides": []
-              },
-              "options": {
-                "colorMode": "value",
-                "graphMode": "none",
-                "justifyMode": "auto",
-                "orientation": "vertical",
-                "percentChangeColorMode": "standard",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "showPercentChange": false,
-                "text": {
-                  "titleSize": 20,
-                  "valueSize": 30
-                },
-                "textMode": "value_and_name",
-                "wideLayout": true
-              }
-            },
-            "version": "13.2.4"
-          }
-        }
-      },
-      "panel-6": {
-        "kind": "Panel",
-        "spec": {
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "query": {
-                      "datasource": {
-                        "name": "PBFA97CFB590B2093"
-                      },
-                      "group": "prometheus",
-                      "kind": "DataQuery",
-                      "spec": {
-                        "editorMode": "builder",
-                        "exemplar": false,
-                        "expr": "storage_used_percent{host=\"$host\"}",
-                        "instant": true,
-                        "interval": "",
-                        "legendFormat": "{{host}}",
-                        "range": false
-                      },
-                      "version": "v0"
-                    },
-                    "refId": "A"
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "description": "",
-          "id": 6,
-          "links": [],
-          "title": "Storage @ $host",
-          "vizConfig": {
-            "group": "gauge",
-            "kind": "VizConfig",
-            "spec": {
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "decimals": 0,
-                  "max": 100,
-                  "min": 0,
-                  "thresholds": {
-                    "mode": "percentage",
-                    "steps": [
-                      {
-                        "color": "green",
-                        "value": 0
-                      },
-                      {
-                        "color": "#EAB839",
-                        "value": 85
-                      },
-                      {
-                        "color": "red",
-                        "value": 95
-                      }
-                    ]
-                  },
-                  "unit": "percent"
-                },
-                "overrides": []
-              },
-              "options": {
-                "barShape": "flat",
-                "barWidthFactor": 0.5,
-                "effects": {
-                  "barGlow": false,
-                  "centerGlow": false,
-                  "gradient": false
-                },
-                "endpointMarker": "point",
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "segmentCount": 1,
-                "segmentSpacing": 0.3,
-                "shape": "gauge",
-                "showThresholdLabels": false,
-                "showThresholdMarkers": true,
-                "sizing": "auto",
-                "sparkline": false,
-                "textMode": "auto"
-              }
-            },
-            "version": "13.2.4"
-          }
-        }
-      },
       "panel-7": {
         "kind": "Panel",
         "spec": {
@@ -761,10 +871,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "exemplar": false,
-                        "expr": "deriv(network_receive_bytes_total{host=\"$host\"}[$__interval])",
-                        "instant": false,
-                        "legendFormat": "RX {{interface}}",
+                        "expr": "rate(network_receive_bytes_total{host=\"$host\"}[$__rate_interval])",
+                        "legendFormat": "{{interface}} rx",
                         "range": true
                       },
                       "version": "v0"
@@ -784,10 +892,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "exemplar": false,
-                        "expr": "deriv(network_transmit_bytes_total{host=\"$host\"}[5m])",
-                        "instant": false,
-                        "legendFormat": "TX {{interface}}",
+                        "expr": "rate(network_transmit_bytes_total{host=\"$host\"}[$__rate_interval])",
+                        "legendFormat": "{{interface}} tx",
                         "range": true
                       },
                       "version": "v0"
@@ -971,7 +1077,7 @@
           "description": "",
           "id": 7,
           "links": [],
-          "title": "Network activity",
+          "title": "Network activity @ $host",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -990,7 +1096,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "bars",
-                    "fillOpacity": 51,
+                    "fillOpacity": 10,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -1054,8 +1160,8 @@
                 },
                 "tooltip": {
                   "hideZeros": false,
-                  "mode": "single",
-                  "sort": "none"
+                  "mode": "multi",
+                  "sort": "desc"
                 }
               }
             },
@@ -1075,7 +1181,7 @@
                 "kind": "ElementReference",
                 "name": "panel-1"
               },
-              "height": 7,
+              "height": 8,
               "repeat": {
                 "direction": "h",
                 "mode": "variable",
@@ -1093,7 +1199,7 @@
                 "kind": "ElementReference",
                 "name": "panel-2"
               },
-              "height": 10,
+              "height": 8,
               "repeat": {
                 "direction": "h",
                 "mode": "variable",
@@ -1101,7 +1207,7 @@
               },
               "width": 24,
               "x": 0,
-              "y": 7
+              "y": 8
             }
           },
           {
@@ -1109,9 +1215,9 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-3"
+                "name": "panel-8"
               },
-              "height": 4,
+              "height": 8,
               "repeat": {
                 "direction": "h",
                 "mode": "variable",
@@ -1119,7 +1225,7 @@
               },
               "width": 24,
               "x": 0,
-              "y": 17
+              "y": 16
             }
           },
           {
@@ -1129,7 +1235,7 @@
                 "kind": "ElementReference",
                 "name": "panel-5"
               },
-              "height": 4,
+              "height": 8,
               "repeat": {
                 "direction": "h",
                 "mode": "variable",
@@ -1137,7 +1243,7 @@
               },
               "width": 24,
               "x": 0,
-              "y": 21
+              "y": 24
             }
           },
           {
@@ -1145,27 +1251,9 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-6"
+                "name": "panel-3"
               },
-              "height": 7,
-              "repeat": {
-                "direction": "h",
-                "mode": "variable",
-                "value": "host"
-              },
-              "width": 24,
-              "x": 0,
-              "y": 25
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-7"
-              },
-              "height": 10,
+              "height": 8,
               "repeat": {
                 "direction": "h",
                 "mode": "variable",
@@ -1191,7 +1279,25 @@
               },
               "width": 24,
               "x": 0,
-              "y": 42
+              "y": 40
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-7"
+              },
+              "height": 8,
+              "repeat": {
+                "direction": "h",
+                "mode": "variable",
+                "value": "host"
+              },
+              "width": 24,
+              "x": 0,
+              "y": 44
             }
           }
         ]

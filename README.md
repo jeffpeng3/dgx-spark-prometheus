@@ -11,15 +11,20 @@ It exposes hardware and system metrics via an HTTP endpoint that Prometheus can 
 | Metric | Type | Description |
 |--------|------|-------------|
 | `cpu_usage_percent` | Gauge | CPU usage percentage (0-100), averaged over a fixed 5 s window |
+| `cpu_core_usage_percent` | Gauge | Per core CPU usage percentage (label: `core`) |
 | `cpu_temperature_celsius` | Gauge | Hottest CPU cluster temperature in °C |
 | `thermal_zone_temperature_celsius` | Gauge | Per ACPI zone temperature in °C (labels: `zone`, `type`, `sensor`) |
 | `cpu_frequency_mhz` | Gauge | Average CPU core frequency in MHz |
+| `cpu_core_frequency_mhz` | Gauge | Per core CPU frequency in MHz (label: `core`) |
 | `gpu_utilization_percent` | Gauge | GPU (GB10) utilization percentage |
 | `gpu_temperature_celsius` | Gauge | GPU temperature in °C |
 | `gpu_frequency_mhz` | Gauge | GPU graphics clock in MHz |
 | `gpu_power_watts` | Gauge | GPU power consumption in Watts |
 | `memory_total_bytes` | Gauge | Total RAM in bytes |
-| `memory_used_bytes` | Gauge | Used RAM in bytes |
+| `memory_used_bytes` | Gauge | Used RAM in bytes (`total - free - buffers - cached`) |
+| `memory_free_bytes` | Gauge | Unused RAM in bytes (`MemFree`) |
+| `memory_buffers_bytes` | Gauge | Block device buffers in bytes (`Buffers`) |
+| `memory_cached_bytes` | Gauge | Page cache and reclaimable slab in bytes (`Cached + SReclaimable`) |
 | `diskio_reads_completed_total` | Counter | Disk read operations (label: `device`) |
 | `diskio_writes_completed_total` | Counter | Disk write operations (label: `device`) |
 | `storage_used_percent` | Gauge | Used capacity of `/` in percent |
