@@ -37,15 +37,26 @@ var dgxSparkZoneLabels = []string{
 
 // CPUCollector collects CPU usage, temperature, and frequency metrics.
 type CPUCollector struct {
-	usageDesc    *prometheus.Desc
-	tempDesc     *prometheus.Desc
-	zoneTempDesc *prometheus.Desc
-	freqDesc     *prometheus.Desc
+	usageDesc     *prometheus.Desc
+	coreUsageDesc *prometheus.Desc
+	tempDesc      *prometheus.Desc
+	zoneTempDesc  *prometheus.Desc
+	freqDesc      *prometheus.Desc
+	coreFreqDesc  *prometheus.Desc
 
 	mu        sync.Mutex
 	prevIdle  uint64
 	prevTotal uint64
 	samples   []float64
+
+	prevCores   map[int]cpuTimes
+	coreSamples map[int][]float64
+}
+
+// cpuTimes is one /proc/stat sample for the aggregate line or a single core.
+type cpuTimes struct {
+	total uint64
+	idle  uint64
 }
 
 // NewCPUCollector creates a new CPUCollector and starts its background sampler.
@@ -55,6 +66,11 @@ func NewCPUCollector() *CPUCollector {
 			"cpu_usage_percent",
 			"CPU usage percentage (0-100), averaged over the last 5 seconds",
 			nil, nil,
+		),
+		coreUsageDesc: prometheus.NewDesc(
+			"cpu_core_usage_percent",
+			"Per core CPU usage percentage (0-100), averaged over the last 5 seconds",
+			[]string{"core"}, nil,
 		),
 		tempDesc: prometheus.NewDesc(
 			"cpu_temperature_celsius",
@@ -71,6 +87,13 @@ func NewCPUCollector() *CPUCollector {
 			"Average CPU core frequency in MHz",
 			nil, nil,
 		),
+		coreFreqDesc: prometheus.NewDesc(
+			"cpu_core_frequency_mhz",
+			"Per core CPU frequency in MHz (scaling_cur_freq)",
+			[]string{"core"}, nil,
+		),
+		prevCores:   make(map[int]cpuTimes),
+		coreSamples: make(map[int][]float64),
 	}
 	go c.run()
 	return c
@@ -79,15 +102,21 @@ func NewCPUCollector() *CPUCollector {
 // Describe sends metric descriptors to the channel.
 func (c *CPUCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.usageDesc
+	ch <- c.coreUsageDesc
 	ch <- c.tempDesc
 	ch <- c.zoneTempDesc
 	ch <- c.freqDesc
+	ch <- c.coreFreqDesc
 }
 
 // Collect reads current CPU metrics and sends them to the channel.
 func (c *CPUCollector) Collect(ch chan<- prometheus.Metric) {
 	if usage, ok := c.currentUsage(); ok {
 		ch <- prometheus.MustNewConstMetric(c.usageDesc, prometheus.GaugeValue, usage)
+	}
+
+	for core, usage := range c.currentCoreUsage() {
+		ch <- prometheus.MustNewConstMetric(c.coreUsageDesc, prometheus.GaugeValue, usage, strconv.Itoa(core))
 	}
 
 	zones := readThermalZones()
@@ -98,8 +127,12 @@ func (c *CPUCollector) Collect(ch chan<- prometheus.Metric) {
 		ch <- prometheus.MustNewConstMetric(c.tempDesc, prometheus.GaugeValue, temp)
 	}
 
-	if freq, ok := readCPUFrequency(); ok {
-		ch <- prometheus.MustNewConstMetric(c.freqDesc, prometheus.GaugeValue, freq)
+	freqs, avg, ok := readCPUFrequency()
+	if ok {
+		ch <- prometheus.MustNewConstMetric(c.freqDesc, prometheus.GaugeValue, avg)
+	}
+	for core, freq := range freqs {
+		ch <- prometheus.MustNewConstMetric(c.coreFreqDesc, prometheus.GaugeValue, freq, strconv.Itoa(core))
 	}
 }
 
@@ -116,7 +149,7 @@ func (c *CPUCollector) run() {
 
 // sample updates the rolling CPU usage window from /proc/stat.
 func (c *CPUCollector) sample() {
-	total, idle, ok := readCPUTimes()
+	stat, ok := readProcStat()
 	if !ok {
 		return
 	}
@@ -124,28 +157,57 @@ func (c *CPUCollector) sample() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	prevTotal, prevIdle := c.prevTotal, c.prevIdle
-	c.prevTotal, c.prevIdle = total, idle
-
-	// First sample, or counters went backwards (reboot, /proc/stat reset).
-	if prevTotal == 0 || total < prevTotal || idle < prevIdle {
-		return
+	prev := cpuTimes{total: c.prevTotal, idle: c.prevIdle}
+	c.prevTotal, c.prevIdle = stat.aggregate.total, stat.aggregate.idle
+	if usage, ok := deltaPercent(prev, stat.aggregate); ok {
+		c.samples = appendWindow(c.samples, usage)
 	}
 
-	totalDelta := total - prevTotal
-	idleDelta := idle - prevIdle
-	if totalDelta == 0 {
-		return
-	}
-
-	usage := float64(totalDelta-idleDelta) / float64(totalDelta) * 100.0
-	c.samples = append(c.samples, usage)
-	if len(c.samples) > cpuSampleWindow {
-		c.samples = c.samples[len(c.samples)-cpuSampleWindow:]
+	for core, cur := range stat.cores {
+		prevCore, seen := c.prevCores[core]
+		c.prevCores[core] = cur
+		if !seen {
+			continue
+		}
+		if usage, ok := deltaPercent(prevCore, cur); ok {
+			c.coreSamples[core] = appendWindow(c.coreSamples[core], usage)
+		}
 	}
 }
 
-// currentUsage returns the mean of the recent samples.
+// deltaPercent returns the busy share between two /proc/stat samples.
+// It reports false for the first sample and for counters that went backwards.
+func deltaPercent(prev, cur cpuTimes) (float64, bool) {
+	if prev.total == 0 || cur.total <= prev.total || cur.idle < prev.idle {
+		return 0, false
+	}
+	totalDelta := cur.total - prev.total
+	idleDelta := cur.idle - prev.idle
+	if idleDelta > totalDelta {
+		return 0, false
+	}
+	return float64(totalDelta-idleDelta) / float64(totalDelta) * 100.0, true
+}
+
+// appendWindow appends a sample and keeps at most cpuSampleWindow of them.
+func appendWindow(samples []float64, v float64) []float64 {
+	samples = append(samples, v)
+	if len(samples) > cpuSampleWindow {
+		samples = samples[len(samples)-cpuSampleWindow:]
+	}
+	return samples
+}
+
+// mean returns the average of the samples.
+func mean(samples []float64) float64 {
+	var sum float64
+	for _, s := range samples {
+		sum += s
+	}
+	return sum / float64(len(samples))
+}
+
+// currentUsage returns the mean of the recent aggregate samples.
 func (c *CPUCollector) currentUsage() (float64, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -153,52 +215,98 @@ func (c *CPUCollector) currentUsage() (float64, bool) {
 	if len(c.samples) == 0 {
 		return 0, false
 	}
-	var sum float64
-	for _, s := range c.samples {
-		sum += s
-	}
-	return sum / float64(len(c.samples)), true
+	return mean(c.samples), true
 }
 
-// readCPUTimes returns the total and idle jiffies from the aggregate cpu line
-// of /proc/stat.
-func readCPUTimes() (total uint64, idle uint64, ok bool) {
+// currentCoreUsage returns the mean of the recent per core samples.
+func (c *CPUCollector) currentCoreUsage() map[int]float64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	usage := make(map[int]float64, len(c.coreSamples))
+	for core, samples := range c.coreSamples {
+		if len(samples) == 0 {
+			continue
+		}
+		usage[core] = mean(samples)
+	}
+	return usage
+}
+
+// procStat is one parse of /proc/stat.
+type procStat struct {
+	aggregate cpuTimes
+	cores     map[int]cpuTimes
+}
+
+// readProcStat parses the aggregate cpu line and every per core cpuN line.
+func readProcStat() (procStat, bool) {
 	f, err := os.Open("/proc/stat")
 	if err != nil {
-		return 0, 0, false
+		return procStat{}, false
 	}
 	defer f.Close()
+
+	stat := procStat{cores: make(map[int]cpuTimes)}
+	foundAggregate := false
 
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
 		line := scanner.Text()
-		if !strings.HasPrefix(line, "cpu ") {
+		if !strings.HasPrefix(line, "cpu") {
 			continue
 		}
 
 		fields := strings.Fields(line)
-		if len(fields) < 8 {
-			return 0, 0, false
-		}
+		times, ok := parseCPULine(fields)
 
-		// Fields: cpu user nice system idle iowait irq softirq [steal guest guest_nice]
-		var vals [7]uint64
-		for i := range vals {
-			v, err := strconv.ParseUint(fields[i+1], 10, 64)
-			if err != nil {
-				return 0, 0, false
+		if fields[0] == "cpu" {
+			if !ok {
+				return procStat{}, false
 			}
-			vals[i] = v
+			stat.aggregate = times
+			foundAggregate = true
+			continue
 		}
 
-		user, nice, system, idleJiffies := vals[0], vals[1], vals[2], vals[3]
-		iowait, irq, softirq := vals[4], vals[5], vals[6]
-
-		total = user + nice + system + idleJiffies + iowait + irq + softirq
-		return total, idleJiffies + iowait, true
+		if !ok {
+			continue
+		}
+		core, err := strconv.Atoi(strings.TrimPrefix(fields[0], "cpu"))
+		if err != nil {
+			continue
+		}
+		stat.cores[core] = times
 	}
 
-	return 0, 0, false
+	if !foundAggregate {
+		return procStat{}, false
+	}
+	return stat, true
+}
+
+// parseCPULine turns "cpu[N] user nice system idle iowait irq softirq ..."
+// into total and idle jiffies.
+func parseCPULine(fields []string) (cpuTimes, bool) {
+	// Fields: cpu[N] user nice system idle iowait irq softirq [steal guest guest_nice]
+	if len(fields) < 8 {
+		return cpuTimes{}, false
+	}
+
+	var vals [7]uint64
+	for i := range vals {
+		v, err := strconv.ParseUint(fields[i+1], 10, 64)
+		if err != nil {
+			return cpuTimes{}, false
+		}
+		vals[i] = v
+	}
+
+	var total uint64
+	for _, v := range vals {
+		total += v
+	}
+	return cpuTimes{total: total, idle: vals[3] + vals[4]}, true
 }
 
 // thermalZone is one ACPI thermal zone reading.
@@ -323,21 +431,22 @@ func readThermalTemp(path string) (float64, bool) {
 	return millideg / 1000.0, true
 }
 
-// readCPUFrequency returns the average CPU frequency in MHz across all cores
-// that expose scaling_cur_freq (in kHz).
-func readCPUFrequency() (float64, bool) {
+// readCPUFrequency returns the per core frequency in MHz and their average.
+// It reads scaling_cur_freq (in kHz) for every core that exposes it.
+func readCPUFrequency() (map[int]float64, float64, bool) {
 	entries, err := os.ReadDir("/sys/devices/system/cpu")
 	if err != nil {
-		return 0, false
+		return nil, 0, false
 	}
 
+	freqs := make(map[int]float64, len(entries))
 	var totalFreq float64
-	count := 0
 
 	for _, entry := range entries {
 		// Only cpu<digits>: skips cpufreq, cpuidle, isolation, ...
 		name := entry.Name()
-		if !strings.HasPrefix(name, "cpu") || !isDigits(name[len("cpu"):]) {
+		core, err := strconv.Atoi(strings.TrimPrefix(name, "cpu"))
+		if err != nil || !strings.HasPrefix(name, "cpu") {
 			continue
 		}
 
@@ -351,27 +460,15 @@ func readCPUFrequency() (float64, bool) {
 		if err != nil {
 			continue
 		}
-		totalFreq += freqKHz
-		count++
+
+		freqMHz := freqKHz / 1000.0
+		freqs[core] = freqMHz
+		totalFreq += freqMHz
 	}
 
-	if count == 0 {
-		return 0, false
+	if len(freqs) == 0 {
+		return nil, 0, false
 	}
 
-	// Convert kHz to MHz
-	return totalFreq / float64(count) / 1000.0, true
-}
-
-// isDigits reports whether s is a non-empty run of ASCII digits.
-func isDigits(s string) bool {
-	if s == "" {
-		return false
-	}
-	for _, r := range s {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
+	return freqs, totalFreq / float64(len(freqs)), true
 }

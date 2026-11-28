@@ -9,10 +9,15 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// MemoryCollector collects RAM total and used metrics from /proc/meminfo.
+// MemoryCollector collects RAM metrics from /proc/meminfo.
+// The exported components add up to memory_total_bytes, so they can be drawn
+// as a stacked area chart.
 type MemoryCollector struct {
-	totalDesc *prometheus.Desc
-	usedDesc  *prometheus.Desc
+	totalDesc   *prometheus.Desc
+	usedDesc    *prometheus.Desc
+	freeDesc    *prometheus.Desc
+	buffersDesc *prometheus.Desc
+	cachedDesc  *prometheus.Desc
 }
 
 // NewMemoryCollector creates a new MemoryCollector.
@@ -25,7 +30,22 @@ func NewMemoryCollector() *MemoryCollector {
 		),
 		usedDesc: prometheus.NewDesc(
 			"memory_used_bytes",
-			"Used RAM in bytes (total - free - buffers - cached)",
+			"Used RAM in bytes (MemTotal - free - buffers - cached)",
+			nil, nil,
+		),
+		freeDesc: prometheus.NewDesc(
+			"memory_free_bytes",
+			"Unused RAM in bytes (MemFree)",
+			nil, nil,
+		),
+		buffersDesc: prometheus.NewDesc(
+			"memory_buffers_bytes",
+			"RAM used for block device buffers in bytes (Buffers)",
+			nil, nil,
+		),
+		cachedDesc: prometheus.NewDesc(
+			"memory_cached_bytes",
+			"RAM used for page cache and reclaimable slab in bytes (Cached + SReclaimable)",
 			nil, nil,
 		),
 	}
@@ -35,6 +55,9 @@ func NewMemoryCollector() *MemoryCollector {
 func (c *MemoryCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.totalDesc
 	ch <- c.usedDesc
+	ch <- c.freeDesc
+	ch <- c.buffersDesc
+	ch <- c.cachedDesc
 }
 
 // Collect reads /proc/meminfo and sends memory metrics to the channel.
@@ -47,24 +70,37 @@ func (c *MemoryCollector) Collect(ch chan<- prometheus.Metric) {
 	totalKB := memInfo["MemTotal"]
 	freeKB := memInfo["MemFree"]
 	buffersKB := memInfo["Buffers"]
-	cachedKB := memInfo["Cached"]
+	// Reclaimable slab behaves like page cache, keep it out of "used" so the
+	// stacked components still add up to the total.
+	cachedKB := memInfo["Cached"] + memInfo["SReclaimable"]
 
-	totalBytes := float64(totalKB) * 1024
-
-	// Signed arithmetic: with uint64 an out-of-order meminfo sample would wrap
-	// around instead of going negative.
-	usedKB := int64(totalKB) - int64(freeKB) - int64(buffersKB) - int64(cachedKB)
-	if usedKB < 0 {
-		usedKB = int64(totalKB) - int64(freeKB)
-	}
-	if usedKB < 0 {
-		usedKB = 0
+	usedKB, ok := subKB(totalKB, freeKB, buffersKB, cachedKB)
+	if !ok {
+		return
 	}
 
-	usedBytes := float64(usedKB) * 1024
+	ch <- prometheus.MustNewConstMetric(c.totalDesc, prometheus.GaugeValue, kbToBytes(totalKB))
+	ch <- prometheus.MustNewConstMetric(c.usedDesc, prometheus.GaugeValue, kbToBytes(usedKB))
+	ch <- prometheus.MustNewConstMetric(c.freeDesc, prometheus.GaugeValue, kbToBytes(freeKB))
+	ch <- prometheus.MustNewConstMetric(c.buffersDesc, prometheus.GaugeValue, kbToBytes(buffersKB))
+	ch <- prometheus.MustNewConstMetric(c.cachedDesc, prometheus.GaugeValue, kbToBytes(cachedKB))
+}
 
-	ch <- prometheus.MustNewConstMetric(c.totalDesc, prometheus.GaugeValue, totalBytes)
-	ch <- prometheus.MustNewConstMetric(c.usedDesc, prometheus.GaugeValue, usedBytes)
+// subKB returns minuend minus the subtrahends, or false if the sample is
+// inconsistent (an unsigned subtraction would otherwise wrap around).
+func subKB(minuend uint64, subtrahends ...uint64) (uint64, bool) {
+	var sum uint64
+	for _, s := range subtrahends {
+		sum += s
+	}
+	if sum > minuend {
+		return 0, false
+	}
+	return minuend - sum, true
+}
+
+func kbToBytes(kb uint64) float64 {
+	return float64(kb) * 1024
 }
 
 // readMemInfo parses /proc/meminfo into a map of key -> value in kB.
