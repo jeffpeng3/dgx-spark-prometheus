@@ -393,7 +393,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "expr": "cpu_core_usage_percent{host=\"$host\"}",
+                        "expr": "sort_by_label_numeric(cpu_core_usage_percent{host=\"$host\"} / scalar(count(cpu_core_usage_percent{host=\"$host\"})), \"core\")",
                         "legendFormat": "core {{core}}",
                         "range": true
                       },
@@ -401,13 +401,34 @@
                     },
                     "refId": "A"
                   }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "builder",
+                        "expr": "cpu_usage_percent{host=\"$host\"}",
+                        "legendFormat": "system total",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
                 }
               ],
               "queryOptions": {},
               "transformations": []
             }
           },
-          "description": "Per core usage, 5 second rolling average.",
+          "description": "All cores weighted equally: each core is divided by the core count, so the stack height is the system average load. The right axis carries the same value as a single line.",
           "id": 8,
           "links": [],
           "title": "CPU per core @ $host",
@@ -429,7 +450,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 20,
+                    "fillOpacity": 70,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -438,7 +459,7 @@
                     },
                     "insertNulls": false,
                     "lineInterpolation": "smooth",
-                    "lineWidth": 1,
+                    "lineWidth": 0,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
@@ -448,7 +469,7 @@
                     "spanNulls": false,
                     "stacking": {
                       "group": "A",
-                      "mode": "none"
+                      "mode": "normal"
                     },
                     "thresholdsStyle": {
                       "mode": "off"
@@ -468,7 +489,46 @@
                   },
                   "unit": "percent"
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "system total"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "right"
+                      },
+                      {
+                        "id": "custom.stacking",
+                        "value": {
+                          "group": "B",
+                          "mode": "none"
+                        }
+                      },
+                      {
+                        "id": "custom.fillOpacity",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 2
+                      },
+                      {
+                        "id": "custom.lineInterpolation",
+                        "value": "linear"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "red"
+                        }
+                      }
+                    ]
+                  }
+                ]
               },
               "options": {
                 "legend": {
@@ -507,7 +567,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "expr": "cpu_core_frequency_mhz{host=\"$host\"}",
+                        "expr": "sort_by_label_numeric(cpu_core_frequency_mhz{host=\"$host\"}, \"core\")",
                         "legendFormat": "core {{core}}",
                         "range": true
                       },
@@ -515,37 +575,16 @@
                     },
                     "refId": "A"
                   }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "query": {
-                      "datasource": {
-                        "name": "PBFA97CFB590B2093"
-                      },
-                      "group": "prometheus",
-                      "kind": "DataQuery",
-                      "spec": {
-                        "editorMode": "builder",
-                        "expr": "gpu_frequency_mhz{host=\"$host\"}",
-                        "legendFormat": "GPU",
-                        "range": true
-                      },
-                      "version": "v0"
-                    },
-                    "refId": "B"
-                  }
                 }
               ],
               "queryOptions": {},
               "transformations": []
             }
           },
-          "description": "CPU scaling_cur_freq per core and the GPU graphics clock, in MHz.",
+          "description": "CPU scaling_cur_freq per core, in MHz.",
           "id": 5,
           "links": [],
-          "title": "Frequency @ $host",
+          "title": "CPU Frequency @ $host",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -574,6 +613,119 @@
                     "insertNulls": false,
                     "lineInterpolation": "smooth",
                     "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "mappings": [],
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  "unit": "none"
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            },
+            "version": "13.2.4"
+          }
+        }
+      },
+      "panel-9": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PBFA97CFB590B2093"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "builder",
+                        "expr": "gpu_frequency_mhz{host=\"$host\"}",
+                        "legendFormat": "GPU",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "GPU graphics clock reported by nvidia-smi, in MHz.",
+          "id": 9,
+          "links": [],
+          "title": "GPU Frequency @ $host",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "MHz",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 20,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
@@ -775,11 +927,9 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "exemplar": false,
                         "expr": "gpu_power_watts{host=\"$host\"}",
-                        "instant": true,
                         "legendFormat": "GPU",
-                        "range": false
+                        "range": true
                       },
                       "version": "v0"
                     },
@@ -796,18 +946,49 @@
           "links": [],
           "title": "GPU Power @ $host",
           "vizConfig": {
-            "group": "stat",
+            "group": "timeseries",
             "kind": "VizConfig",
             "spec": {
               "fieldConfig": {
                 "defaults": {
                   "color": {
-                    "fixedColor": "blue",
-                    "mode": "continuous-GrYlRd"
+                    "mode": "palette-classic"
                   },
-                  "decimals": 2,
-                  "fieldMinMax": false,
-                  "max": 120,
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "W",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 30,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "mappings": [],
                   "min": 0,
                   "thresholds": {
                     "mode": "absolute",
@@ -815,10 +996,6 @@
                       {
                         "color": "green",
                         "value": 0
-                      },
-                      {
-                        "color": "red",
-                        "value": 80
                       }
                     ]
                   },
@@ -827,25 +1004,17 @@
                 "overrides": []
               },
               "options": {
-                "colorMode": "value",
-                "graphMode": "none",
-                "justifyMode": "auto",
-                "orientation": "vertical",
-                "percentChangeColorMode": "standard",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
                 },
-                "showPercentChange": false,
-                "text": {
-                  "titleSize": 20,
-                  "valueSize": 30
-                },
-                "textMode": "value",
-                "wideLayout": true
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
               }
             },
             "version": "13.2.4"
@@ -871,7 +1040,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "expr": "rate(network_receive_bytes_total{host=\"$host\"}[$__rate_interval])",
+                        "expr": "rate(network_receive_bytes_total{host=\"$host\"}[2m])",
                         "legendFormat": "{{interface}} rx",
                         "range": true
                       },
@@ -892,7 +1061,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "builder",
-                        "expr": "rate(network_transmit_bytes_total{host=\"$host\"}[$__rate_interval])",
+                        "expr": "rate(network_transmit_bytes_total{host=\"$host\"}[2m])",
                         "legendFormat": "{{interface}} tx",
                         "range": true
                       },
@@ -903,178 +1072,10 @@
                 }
               ],
               "queryOptions": {},
-              "transformations": [
-                {
-                  "group": "calculateField",
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "alias": "",
-                      "binary": {
-                        "left": {
-                          "matcher": {
-                            "id": "byName",
-                            "options": "TX enp1s0f1np1"
-                          }
-                        },
-                        "operator": "*",
-                        "right": {
-                          "fixed": "8"
-                        }
-                      },
-                      "mode": "binary",
-                      "reduce": {
-                        "include": [],
-                        "reducer": "sum"
-                      },
-                      "replaceFields": false
-                    }
-                  }
-                },
-                {
-                  "group": "calculateField",
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "alias": "",
-                      "binary": {
-                        "left": {
-                          "matcher": {
-                            "id": "byName",
-                            "options": "RX enp1s0f1np1"
-                          }
-                        },
-                        "operator": "*",
-                        "right": {
-                          "fixed": "8"
-                        }
-                      },
-                      "mode": "binary",
-                      "reduce": {
-                        "reducer": "sum"
-                      }
-                    }
-                  }
-                },
-                {
-                  "group": "calculateField",
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "binary": {
-                        "left": {
-                          "matcher": {
-                            "id": "byName",
-                            "options": "RX enP2p1s0f1np1"
-                          }
-                        },
-                        "operator": "*",
-                        "right": {
-                          "fixed": "8"
-                        }
-                      },
-                      "mode": "binary",
-                      "reduce": {
-                        "reducer": "sum"
-                      }
-                    }
-                  }
-                },
-                {
-                  "group": "calculateField",
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "binary": {
-                        "left": {
-                          "matcher": {
-                            "id": "byName",
-                            "options": "TX enP2p1s0f1np1"
-                          }
-                        },
-                        "operator": "*",
-                        "right": {
-                          "fixed": "8"
-                        }
-                      },
-                      "mode": "binary",
-                      "reduce": {
-                        "reducer": "sum"
-                      }
-                    }
-                  }
-                },
-                {
-                  "group": "calculateField",
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "binary": {
-                        "left": {
-                          "matcher": {
-                            "id": "byName",
-                            "options": "RX enP7s7"
-                          }
-                        },
-                        "operator": "*",
-                        "right": {
-                          "fixed": "8"
-                        }
-                      },
-                      "mode": "binary",
-                      "reduce": {
-                        "reducer": "sum"
-                      }
-                    }
-                  }
-                },
-                {
-                  "group": "calculateField",
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "binary": {
-                        "left": {
-                          "matcher": {
-                            "id": "byName",
-                            "options": "TX enP7s7"
-                          }
-                        },
-                        "operator": "*",
-                        "right": {
-                          "fixed": "8"
-                        }
-                      },
-                      "mode": "binary",
-                      "reduce": {
-                        "reducer": "sum"
-                      }
-                    }
-                  }
-                },
-                {
-                  "group": "filterFieldsByName",
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "include": {
-                        "names": [
-                          "Time",
-                          "RX enP2p1s0f1np1 * 8",
-                          "RX enP7s7 * 8",
-                          "RX enp1s0f1np1 * 8",
-                          "TX enP7s7 * 8",
-                          "TX enp1s0f1np1 * 8",
-                          "TX enP2p1s0f1np1 * 8"
-                        ]
-                      }
-                    }
-                  }
-                }
-              ]
+              "transformations": []
             }
           },
-          "description": "",
+          "description": "Receive (above the axis) and transmit (below the axis) throughput per monitored interface.",
           "id": 7,
           "links": [],
           "title": "Network activity @ $host",
@@ -1095,7 +1096,7 @@
                     "axisPlacement": "auto",
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
-                    "drawStyle": "bars",
+                    "drawStyle": "line",
                     "fillOpacity": 10,
                     "gradientMode": "none",
                     "hideFrom": {
@@ -1104,7 +1105,7 @@
                       "viz": false
                     },
                     "insertNulls": false,
-                    "lineInterpolation": "linear",
+                    "lineInterpolation": "smooth",
                     "lineWidth": 1,
                     "pointSize": 5,
                     "scaleDistribution": {
@@ -1121,16 +1122,14 @@
                       "mode": "off"
                     }
                   },
+                  "mappings": [],
+                  "min": 0,
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
                       {
                         "color": "green",
                         "value": 0
-                      },
-                      {
-                        "color": "red",
-                        "value": 80
                       }
                     ]
                   },
@@ -1140,7 +1139,7 @@
                   {
                     "matcher": {
                       "id": "byRegexp",
-                      "options": "/RX .*/"
+                      "options": " rx$"
                     },
                     "properties": [
                       {
@@ -1217,7 +1216,7 @@
                 "kind": "ElementReference",
                 "name": "panel-8"
               },
-              "height": 8,
+              "height": 10,
               "repeat": {
                 "direction": "h",
                 "mode": "variable",
@@ -1243,7 +1242,25 @@
               },
               "width": 24,
               "x": 0,
-              "y": 24
+              "y": 26
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-9"
+              },
+              "height": 6,
+              "repeat": {
+                "direction": "h",
+                "mode": "variable",
+                "value": "host"
+              },
+              "width": 24,
+              "x": 0,
+              "y": 34
             }
           },
           {
@@ -1261,7 +1278,7 @@
               },
               "width": 24,
               "x": 0,
-              "y": 32
+              "y": 40
             }
           },
           {
@@ -1271,7 +1288,7 @@
                 "kind": "ElementReference",
                 "name": "panel-4"
               },
-              "height": 4,
+              "height": 6,
               "repeat": {
                 "direction": "h",
                 "mode": "variable",
@@ -1279,7 +1296,7 @@
               },
               "width": 24,
               "x": 0,
-              "y": 40
+              "y": 48
             }
           },
           {
@@ -1297,7 +1314,7 @@
               },
               "width": 24,
               "x": 0,
-              "y": 44
+              "y": 54
             }
           }
         ]
