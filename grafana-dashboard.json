@@ -121,7 +121,9 @@
                   }
                 }
               ],
-              "queryOptions": {},
+              "queryOptions": {
+                "interval": "5s"
+              },
               "transformations": []
             }
           },
@@ -255,7 +257,9 @@
                   }
                 }
               ],
-              "queryOptions": {},
+              "queryOptions": {
+                "interval": "5s"
+              },
               "transformations": []
             }
           },
@@ -415,7 +419,9 @@
                   }
                 }
               ],
-              "queryOptions": {},
+              "queryOptions": {
+                "interval": "5s"
+              },
               "transformations": []
             }
           },
@@ -570,7 +576,9 @@
                   }
                 }
               ],
-              "queryOptions": {},
+              "queryOptions": {
+                "interval": "5s"
+              },
               "transformations": []
             }
           },
@@ -810,7 +818,9 @@
                   }
                 }
               ],
-              "queryOptions": {},
+              "queryOptions": {
+                "interval": "5s"
+              },
               "transformations": []
             }
           },
@@ -944,7 +954,9 @@
                   }
                 }
               ],
-              "queryOptions": {},
+              "queryOptions": {
+                "interval": "5s"
+              },
               "transformations": []
             }
           },
