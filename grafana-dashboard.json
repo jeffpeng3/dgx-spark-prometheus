@@ -869,8 +869,7 @@
                     },
                     "thresholdsStyle": {
                       "mode": "off"
-                    },
-                    "axisSoftMin": 20
+                    }
                   },
                   "mappings": [],
                   "thresholds": {
