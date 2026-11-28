@@ -74,6 +74,17 @@ tladmin@spark2:~ sudo systemctl enable --now dgx-spark-prometheus
 tladmin@spark2:~ sudo systemctl start dgx-spark-prometheus
 ```
 
+## Docker
+
+CI builds `linux/arm64` images and pushes them to GHCR on every push to `main` and on `v*` tags.
+
+```bash
+docker compose up -d
+curl -s localhost:9835/metrics | grep gpu_
+```
+
+The image is distroless (`gcr.io/distroless/base-debian12`, ~40 MB) and ships no metric dependencies: `nvidia-smi` and `libnvidia-ml` are injected by the NVIDIA container runtime at start. `compose.yml` publishes port `9835`, mounts host `/sys` read-only so the network metrics keep the real DGX Spark interface names (`enP7s7`, `wlP9s9`, ...), and uses `uts: host` so the `host` label matches the machine name.
+
 ## Prometheus configuration
 
 ```

@@ -1,0 +1,48 @@
+name: dgx-spark-prometheus
+
+services:
+  exporter:
+    image: ghcr.io/jeffpeng3/dgx-spark-prometheus:latest
+    build: .
+    container_name: dgx-spark-prometheus
+    restart: unless-stopped
+    ports:
+      - "9835:9835"
+
+    # uts: host keeps os.Hostname() identical to the host, so the "host" label
+    # attached to every metric matches the real machine name.
+    uts: host
+
+    # GPU collector shells out to nvidia-smi, injected by the NVIDIA runtime.
+    runtime: nvidia
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, utility]
+
+    # The collector only reads /proc and /sys. Host /sys is required because the
+    # network metrics report DGX Spark interface names (enP7s7, wlP9s9, ...),
+    # which a bridge network hides.
+    volumes:
+      - /sys:/sys:ro
+
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=16m
+
+    stop_grace_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

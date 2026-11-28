@@ -1,0 +1,7 @@
+.git
+.github
+.vscode
+*.service
+grafana-dashboard.json
+compose.yml
+README.md
