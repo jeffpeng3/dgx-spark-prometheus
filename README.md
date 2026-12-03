@@ -25,6 +25,11 @@ It exposes hardware and system metrics via an HTTP endpoint that Prometheus can 
 | `memory_free_bytes` | Gauge | Unused RAM in bytes (`MemFree`) |
 | `memory_buffers_bytes` | Gauge | Block device buffers in bytes (`Buffers`) |
 | `memory_cached_bytes` | Gauge | Page cache and reclaimable slab in bytes (`Cached + SReclaimable`) |
+| `load1` | Gauge | 1 minute load average |
+| `load5` | Gauge | 5 minute load average |
+| `load15` | Gauge | 15 minute load average |
+| `processes_runnable` | Gauge | Currently runnable processes (`/proc/loadavg` field 4) |
+| `processes_total` | Gauge | Total processes and threads (`/proc/loadavg` field 4) |
 | `diskio_reads_completed_total` | Counter | Disk read operations (label: `device`) |
 | `diskio_writes_completed_total` | Counter | Disk write operations (label: `device`) |
 | `storage_used_percent` | Gauge | Used capacity of `/` in percent |

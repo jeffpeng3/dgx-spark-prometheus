@@ -39,6 +39,7 @@ func main() {
 	registry.MustRegister(collectors.NewGPUCollector())
 	registry.MustRegister(collectors.NewMemoryCollector())
 	registry.MustRegister(collectors.NewDiskCollector())
+	registry.MustRegister(collectors.NewLoadCollector())
 	registry.MustRegister(collectors.NewNetworkCollector())
 
 	mux := http.NewServeMux()
